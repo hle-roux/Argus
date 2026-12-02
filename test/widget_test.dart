@@ -1,30 +1,69 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:argus/app.dart';
+import 'package:argus/features/auth/login_screen.dart';
+import 'package:argus/features/landing/landing_screen.dart';
+import 'package:argus/features/loading/loading_screen.dart';
+import 'package:argus/features/search/search_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:argus/main.dart';
-
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  Future<void> openLogin(WidgetTester tester) async {
+    await tester.pumpWidget(const ArgusApp());
+    expect(find.byType(LandingScreen), findsOneWidget);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(find.text('< LAUNCH >'));
+    // 1re image : la route est construite hors écran (mesure des Hero).
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(LoadingScreen), findsOneWidget);
+    expect(find.byType(LoginScreen), findsNothing);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // Fin du remplissage + pause : le login remplace le chargement.
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(LoadingScreen), findsNothing);
+  }
+
+  testWidgets('les champs passent la saisie en capitales', (tester) async {
+    await openLogin(tester);
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const Key('nodeField')),
+        matching: find.byType(TextField),
+      ),
+      'node_42',
+    );
+    expect(find.text('NODE_42'), findsOneWidget);
+  });
+
+  testWidgets('le bouton LOGIN ouvre la recherche', (tester) async {
+    await openLogin(tester);
+
+    await tester.ensureVisible(find.text('LOGIN'));
+    await tester.tap(find.text('LOGIN'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SearchScreen), findsOneWidget);
+    expect(find.byType(LoginScreen), findsNothing);
+  });
+
+  testWidgets('la recherche filtre les résultats', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SearchScreen()));
+    final field = find.descendant(
+      of: find.byKey(const Key('searchField')),
+      matching: find.byType(TextField),
+    );
+    // Sans saisie : zone décorative, aucun résultat affiché.
+    expect(find.text('PARIS'), findsNothing);
+
+    await tester.enterText(field, 'par');
+    await tester.pump();
+    expect(find.text('PARIS'), findsOneWidget);
+    expect(find.text('LYON'), findsNothing);
+
+    await tester.enterText(field, 'zzz');
+    await tester.pump();
+    expect(find.text('AUCUN RÉSULTAT'), findsOneWidget);
   });
 }

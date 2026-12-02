@@ -1,4 +1,4 @@
-package com.example.argus
+package com.hleroux.argus
 
 import io.flutter.embedding.android.FlutterActivity
 
