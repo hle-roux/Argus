@@ -48,6 +48,46 @@ void main() {
     expect(find.byType(LoginScreen), findsNothing);
   });
 
+  /// L'accueil anime ses filigranes en boucle : `pumpAndSettle` ne se
+  /// terminerait jamais, on avance donc le temps à la main.
+  Future<void> settleTransition(WidgetTester tester) async {
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  testWidgets('le logo ARGUS du login ramène à l\'accueil', (tester) async {
+    await openLogin(tester);
+
+    await tester.tap(find.byKey(const Key('logo')));
+    await settleTransition(tester);
+
+    expect(find.byType(LandingScreen), findsOneWidget);
+    expect(find.byType(LoginScreen), findsNothing);
+  });
+
+  testWidgets('< LOGIN ramène de la recherche au login', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SearchScreen()));
+
+    await tester.tap(find.byKey(const Key('backToLogin')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(SearchScreen), findsNothing);
+  });
+
+  testWidgets('le logo ARGUS de la recherche ramène à l\'accueil', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: SearchScreen()));
+
+    await tester.tap(find.byKey(const Key('logo')));
+    await settleTransition(tester);
+
+    expect(find.byType(LandingScreen), findsOneWidget);
+    expect(find.byType(SearchScreen), findsNothing);
+  });
+
   testWidgets('la recherche filtre les résultats', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: SearchScreen()));
     final field = find.descendant(

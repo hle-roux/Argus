@@ -18,7 +18,8 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Argus">
+  <meta name="theme-color" content="#0B0B0C">
 
   <!--
     Uncomment the tag below to lay the app out underneath the parts of the
@@ -43,8 +44,197 @@
 
   <title>argus</title>
   <link rel="manifest" href="manifest.json">
+
+  <!--
+    Écran de chargement Argus, affiché le temps que Flutter démarre.
+    Reprend les couleurs du thème (bg000, phosphor, glow), les scanlines CRT
+    avec la lueur néon des tubes, les étapes STORE → ACCESS → DELIVER qui
+    s'allument tour à tour et les réticules qui tournent d'un quart de tour.
+    Il disparaît en fondu à la première image Flutter (voir le script en bas).
+  -->
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      font-weight: 600;
+      font-display: swap;
+      src: url('assets/assets/fonts/ChakraPetch-SemiBold.ttf') format('truetype');
+    }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #0B0B0C; /* bg000 */
+    }
+
+    #argus-loader {
+      --phosphor: #E8F4E2;
+      --phosphor-faint: #5C6559;
+      --glow: rgba(200, 255, 180, 0.45);
+      --ease: cubic-bezier(0.65, 0, 0.35, 1); /* easeInOutCubic */
+
+      position: fixed;
+      inset: 0;
+      z-index: 2147483647;
+      overflow: hidden;
+      background: #0B0B0C;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      transition: opacity 300ms ease-out;
+    }
+
+    #argus-loader.done {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Scanlines sombres : 1px tous les 3px, 7 % (comme crt_scanlines.svg). */
+    #argus-loader::before,
+    #argus-loader::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    #argus-loader::before {
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0 2px,
+        rgba(12, 12, 12, 0.07) 2px 3px
+      );
+    }
+
+    /* Tubes : lignes phosphor entre les scanlines, avec un léger voile.
+       L'opacité du calque varie comme un néon (montée lente, grésillement). */
+    #argus-loader::after {
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(200, 255, 180, 0.12) 0 1px,
+          transparent 1px 3px
+        ),
+        rgba(200, 255, 180, 0.03);
+      opacity: 0.38;
+      /* ease-in-out s'applique entre chaque étape : fondus, pas d'éclairs. */
+      animation: argus-neon 7s ease-in-out infinite;
+    }
+
+    @keyframes argus-neon {
+      0%, 8%   { opacity: 0.38; }
+      18%      { opacity: 0.75; }  /* montée lente */
+      26%      { opacity: 1; }
+      36%      { opacity: 0.7; }
+      46%, 56% { opacity: 0.38; }
+      59%      { opacity: 0.08; }  /* grésillement, en fondus d'environ 0,2 s */
+      62%      { opacity: 0.9; }
+      65%      { opacity: 0.15; }
+      68%      { opacity: 0.38; }
+      71%      { opacity: 0.85; }
+      75%      { opacity: 0.38; }
+      100%     { opacity: 0.38; }
+    }
+
+    /* Réticules : croix phosphor 1px avec halo. */
+    .argus-reticle {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      animation: argus-turn 3s var(--ease) infinite;
+    }
+
+    .argus-reticle.small {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+    }
+
+    .argus-reticle::before,
+    .argus-reticle::after {
+      content: '';
+      position: absolute;
+      background: var(--phosphor);
+      box-shadow: 0 0 6px var(--glow);
+    }
+
+    .argus-reticle::before { left: 0; right: 0; top: 50%; height: 1px; }
+    .argus-reticle::after  { top: 0; bottom: 0; left: 50%; width: 1px; }
+
+    #argus-reticle-tl { left: 24px; top: 24px; animation-delay: 0s; }
+    #argus-reticle-c  { animation-delay: 0.45s; }
+    #argus-reticle-br { right: 24px; bottom: 48px; animation-delay: 0.9s; }
+
+    /* Quart de tour puis pause. Une croix tournée de 90° est identique
+       à la croix de départ : le retour à 0° de la boucle est invisible. */
+    @keyframes argus-turn {
+      0%        { transform: rotate(0deg); }
+      23%, 100% { transform: rotate(90deg); }
+    }
+
+    /* Étapes : STORE → ACCESS → DELIVER s'allument l'une après l'autre. */
+    .argus-steps {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      line-height: 20px;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: var(--phosphor-faint);
+      white-space: nowrap;
+    }
+
+    .argus-step {
+      animation: argus-step 2.4s steps(1, end) infinite;
+    }
+
+    .argus-step.access  { animation-delay: 0.8s; }
+    .argus-step.deliver { animation-delay: 1.6s; }
+
+    @keyframes argus-step {
+      0%   { color: var(--phosphor); text-shadow: 0 0 6px var(--glow); }
+      33%  { color: var(--phosphor-faint); text-shadow: none; }
+      100% { color: var(--phosphor-faint); text-shadow: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #argus-loader::after,
+      .argus-reticle,
+      .argus-step {
+        animation: none;
+      }
+    }
+  </style>
 </head>
 <body>
+  <div id="argus-loader" role="progressbar" aria-label="Chargement d'Argus">
+    <div id="argus-reticle-tl" class="argus-reticle small" aria-hidden="true"></div>
+    <div id="argus-reticle-c" class="argus-reticle" aria-hidden="true"></div>
+    <div class="argus-steps" aria-hidden="true">
+      <span class="argus-step">Store</span>
+      <span>→</span>
+      <span class="argus-step access">Access</span>
+      <span>→</span>
+      <span class="argus-step deliver">Deliver</span>
+    </div>
+    <div id="argus-reticle-br" class="argus-reticle small" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    // Retire l'écran de chargement en fondu dès que Flutter a dessiné
+    // sa première image (l'écran d'accueil a le même fond).
+    window.addEventListener('flutter-first-frame', function () {
+      var loader = document.getElementById('argus-loader');
+      if (!loader) return;
+      loader.classList.add('done');
+      setTimeout(function () { loader.remove(); }, 400);
+    }, { once: true });
+  </script>
+
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

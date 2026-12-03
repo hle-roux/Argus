@@ -4,12 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_theme.dart';
 import '../../shared/fade_route.dart';
 import '../../shared/flow_rail.dart';
+import '../../shared/notch_line.dart';
 import '../../shared/primary_button.dart';
+import '../../shared/target_frame.dart';
 import '../../shared/watermark_marquee.dart';
 import '../loading/loading_screen.dart';
 
-/// Écran de lancement : bouton LAUNCH centré, deux filigranes ARGUS
-/// qui défilent en sens opposés.
+/// Écran de lancement : bouton LAUNCH centré dans un cadre de visée,
+/// deux filigranes ARGUS qui défilent en sens opposés, bordés de traits
+/// à encoche, et les identifiants système en bas à droite.
 class LandingScreen extends StatelessWidget {
   const LandingScreen({super.key});
 
@@ -45,21 +48,51 @@ class LandingScreen extends StatelessWidget {
               right: 0,
               child: WatermarkMarquee(direction: MarqueeDirection.right),
             ),
-            Center(
-              child: SizedBox(
-                width: 160,
-                height: 55,
-                child: PrimaryButton(
-                  label: '< Launch >',
-                  style: PrimaryButtonStyle.ok,
-                  onPressed: () => _launch(context),
+            // Traits à encoche sous le filigrane du haut et au-dessus de
+            // celui du bas (Figma : y 170 et y 746 sur 852).
+            Positioned(
+              top: topInset + 116,
+              left: 0,
+              right: 0,
+              child: const NotchLine(direction: NotchDirection.down),
+            ),
+            const Positioned(
+              bottom: 106,
+              left: 0,
+              right: 0,
+              child: NotchLine(direction: NotchDirection.up),
+            ),
+            // Identifiants système, juste au-dessus du trait du bas.
+            Positioned(
+              right: ArgusSpace.s4,
+              bottom: 115,
+              child: ExcludeSemantics(
+                child: Text(
+                  'SYS://NEXUS_09\n0x7F / A3.C8.01',
+                  style: ArgusText.dataSm.copyWith(
+                    color: ArgusColors.phosphorDim,
+                  ),
                 ),
               ),
             ),
-            // Étapes centrées 70px sous le centre de l'écran.
+            Center(
+              child: TargetFrame(
+                child: SizedBox(
+                  width: 160,
+                  height: 55,
+                  child: PrimaryButton(
+                    label: '< Launch >',
+                    style: PrimaryButtonStyle.ok,
+                    glitch: true,
+                    onPressed: () => _launch(context),
+                  ),
+                ),
+              ),
+            ),
+            // Étapes centrées 110px sous le centre de l'écran.
             const Center(
               child: Padding(
-                padding: EdgeInsets.only(top: 140),
+                padding: EdgeInsets.only(top: 220),
                 child: FlowSteps(
                   steps: ['Store', 'Access', 'Deliver'],
                   current: 2,

@@ -3,12 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_theme.dart';
 
 /// Bande logo : logotype ARGUS rogné dans une bande phosphor de 64px.
+/// Si [onTap] est fourni, toute la bande est cliquable (retour à l'accueil).
 class LogoBand extends StatelessWidget {
-  const LogoBand({super.key});
+  const LogoBand({super.key, this.onTap});
+
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return ClipRect(
+    final band = ClipRect(
       child: Container(
         height: ArgusSpace.s16,
         color: ArgusColors.phosphor,
@@ -27,6 +30,22 @@ class LogoBand extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+
+    if (onTap == null) return band;
+
+    return Semantics(
+      button: true,
+      label: "Retour à l'accueil",
+      excludeSemantics: true,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: band,
         ),
       ),
     );

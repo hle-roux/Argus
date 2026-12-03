@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_theme.dart';
+import 'glitch.dart';
 
 /// Styles `mx-btn` : Signal (orange, défaut), Ink (noir, sur fond orange)
 /// ou Ok (vert, bouton de lancement).
@@ -13,11 +14,15 @@ class PrimaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.style = PrimaryButtonStyle.signal,
+    this.glitch = false,
   });
 
   final String label;
   final VoidCallback onPressed;
   final PrimaryButtonStyle style;
+
+  /// Effet [Glitch] au survol et à l'appui.
+  final bool glitch;
 
   @override
   Widget build(BuildContext context) {
@@ -45,10 +50,13 @@ class PrimaryButton extends StatelessWidget {
 
     return SizedBox(
       width: double.infinity,
-      child: FilledButton(
-        onPressed: onPressed,
-        style: buttonStyle,
-        child: Text(label.toUpperCase()),
+      child: Glitch(
+        enabled: glitch,
+        child: FilledButton(
+          onPressed: onPressed,
+          style: buttonStyle,
+          child: Text(label.toUpperCase()),
+        ),
       ),
     );
   }

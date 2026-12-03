@@ -8,6 +8,7 @@ import '../../shared/flow_rail.dart';
 import '../../shared/logo_band.dart';
 import '../../shared/primary_button.dart';
 import '../../shared/reticle.dart';
+import '../landing/landing_screen.dart';
 import '../search/search_screen.dart';
 
 /// Connexion factice : les champs sont décoratifs, seul le bouton LOGIN
@@ -23,6 +24,10 @@ class _LoginScreenState extends State<LoginScreen>
     with SingleTickerProviderStateMixin {
   /// Durée de la montée des bandes blanche et orange.
   static const _entryDuration = Duration(milliseconds: 700);
+
+  /// Au-delà de cette largeur, le bandeau est centré à largeur plafonnée.
+  static const _wideBreakpoint = 700.0;
+  static const _panelMaxWidth = 580.0;
 
   final _user = TextEditingController(text: 'ADMIN_01480');
   final _password = TextEditingController(text: '••••••••••');
@@ -50,10 +55,16 @@ class _LoginScreenState extends State<LoginScreen>
   /// Évite de relancer le repli si LOGIN est tapé plusieurs fois.
   bool _leaving = false;
 
+  /// L'entrée ne se joue qu'une fois par écran.
+  bool _entryStarted = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_entry.isAnimating || _entry.isCompleted) return;
+    // Rappelé aussi quand la route change (push de la destination) :
+    // sans ce verrou, la montée repartait après le repli, pendant le fondu.
+    if (_entryStarted || _leaving) return;
+    _entryStarted = true;
     if (MediaQuery.disableAnimationsOf(context)) {
       _entry.value = 1; // Animations réduites : écran directement en place.
     } else {
@@ -70,12 +81,17 @@ class _LoginScreenState extends State<LoginScreen>
     super.dispose();
   }
 
-  Future<void> _login() async {
+  void _login() => _leave(const SearchScreen());
+
+  void _backToLanding() => _leave(const LandingScreen());
+
+  /// Replie les bandes blanche et orange vers le bas, puis affiche
+  /// [destination] en fondu.
+  Future<void> _leave(Widget destination) async {
     if (_leaving) return;
     _leaving = true;
     FocusScope.of(context).unfocus();
 
-    // Repli des bandes blanche et orange vers le bas, puis recherche.
     if (!MediaQuery.disableAnimationsOf(context)) {
       await _entry.reverse();
     }
@@ -83,7 +99,7 @@ class _LoginScreenState extends State<LoginScreen>
 
     // Vide l'historique : le bouton retour ne ramène pas à la connexion.
     Navigator.of(context).pushAndRemoveUntil(
-      fadeRoute<void>(const SearchScreen()),
+      fadeRoute<void>(destination),
       (route) => false,
     );
   }
@@ -100,45 +116,62 @@ class _LoginScreenState extends State<LoginScreen>
         systemNavigationBarColor: Colors.transparent,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
-      child: Scaffold(
-        // Sombre pendant la montée (zone découverte sous les bandes),
-        // orange ensuite pour prolonger le formulaire en cas de rebond.
-        backgroundColor: _entry.isCompleted
-            ? ArgusColors.signal
-            : ArgusColors.bg100,
-        body: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(height: topInset, color: ArgusColors.bg100),
-                    const _DarkBand(),
-                    Expanded(
-                      child: SlideTransition(
-                        position: _slideUp,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const LogoBand(),
-                            Expanded(
-                              child: ColoredBox(
-                                color: ArgusColors.signal,
-                                child: _buildForm(),
-                              ),
-                            ),
-                          ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= _wideBreakpoint;
+
+          return Scaffold(
+            // Sombre pendant la montée (zone découverte sous les bandes),
+            // orange ensuite pour prolonger le formulaire en cas de rebond.
+            // En vue large, les côtés du panneau restent sombres.
+            backgroundColor: _entry.isCompleted && !wide
+                ? ArgusColors.signal
+                : ArgusColors.bg100,
+            body: SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(height: topInset, color: ArgusColors.bg100),
+                      const _DarkBand(),
+                      Expanded(
+                        child: SlideTransition(
+                          position: _slideUp,
+                          child: _buildPanel(wide: wide),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// Bandeau logo + formulaire. Sur téléphone il occupe toute la largeur
+  /// jusqu'en bas ; en vue large il devient un panneau centré, à largeur
+  /// plafonnée, toujours collé au bas de l'écran.
+  Widget _buildPanel({required bool wide}) {
+    final panel = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LogoBand(key: const Key('logo'), onTap: _backToLanding),
+        Expanded(
+          child: ColoredBox(color: ArgusColors.signal, child: _buildForm()),
         ),
+      ],
+    );
+    if (!wide) return panel;
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _panelMaxWidth),
+        child: panel,
       ),
     );
   }
