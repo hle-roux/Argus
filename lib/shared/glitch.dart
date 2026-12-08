@@ -13,7 +13,9 @@ import '../core/app_theme.dart';
 /// - léger tremblement de l'ensemble.
 ///
 /// Tant que la souris reste dessus, une nouvelle rafale part à intervalle
-/// aléatoire. Désactivé si l'appareil demande de réduire les animations.
+/// aléatoire. Avec [idleInterval], des rafales partent aussi d'elles-mêmes,
+/// sans interaction. Désactivé si l'appareil demande de réduire les
+/// animations.
 class Glitch extends StatefulWidget {
   const Glitch({
     super.key,
@@ -21,6 +23,7 @@ class Glitch extends StatefulWidget {
     this.enabled = true,
     this.strength = 4,
     this.colors = const (ArgusColors.signal, ArgusColors.glow),
+    this.idleInterval,
   });
 
   final Widget child;
@@ -31,6 +34,10 @@ class Glitch extends StatefulWidget {
 
   /// Teintes des deux copies décalées (gauche, droite).
   final (Color, Color) colors;
+
+  /// Pause aléatoire (min, max) entre deux rafales spontanées.
+  /// `null` : rafales uniquement au survol et à l'appui.
+  final (Duration, Duration)? idleInterval;
 
   @override
   State<Glitch> createState() => _GlitchState();
@@ -50,12 +57,45 @@ class _GlitchState extends State<Glitch> with SingleTickerProviderStateMixin {
   int _seed = 0;
   bool _hovered = false;
   Timer? _next;
+  Timer? _idle;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleIdle();
+  }
+
+  @override
+  void didUpdateWidget(Glitch oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.idleInterval != widget.idleInterval ||
+        oldWidget.enabled != widget.enabled) {
+      _scheduleIdle();
+    }
+  }
 
   @override
   void dispose() {
     _next?.cancel();
+    _idle?.cancel();
     _burst.dispose();
     super.dispose();
+  }
+
+  /// Programme la prochaine rafale spontanée, à un instant tiré au hasard
+  /// dans [Glitch.idleInterval]. Rien n'est redessiné pendant l'attente.
+  void _scheduleIdle() {
+    _idle?.cancel();
+    final interval = widget.idleInterval;
+    if (interval == null || !widget.enabled) return;
+    final (shortest, longest) = interval;
+    final pause = shortest + (longest - shortest) * _rng.nextDouble();
+    _idle = Timer(pause, () {
+      if (!mounted) return;
+      // Au survol, les rafales tournent déjà : on ne s'y superpose pas.
+      if (!_hovered && !_burst.isAnimating) _play();
+      _scheduleIdle();
+    });
   }
 
   void _play() {

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_theme.dart';
 import '../../shared/argus_field.dart';
 import '../../shared/fade_route.dart';
-import '../../shared/flow_rail.dart';
 import '../../shared/logo_band.dart';
 import '../../shared/reticle.dart';
 import '../auth/login_screen.dart';
@@ -76,18 +75,9 @@ class _SearchScreenState extends State<SearchScreen> {
           key: const Key('logo'),
           onTap: () => _goTo(const LandingScreen()),
         ),
-        const SizedBox(
-          height: 34,
-          child: Center(
-            child: FlowSteps(
-              steps: ['Contain', 'Process', 'Deliver'],
-              current: 2,
-            ),
-          ),
-        ),
         Center(
           child: Padding(
-            padding: const EdgeInsets.only(top: ArgusSpace.s2),
+            padding: const EdgeInsets.only(top: ArgusSpace.s6),
             child: TextButton(
               key: const Key('backToLogin'),
               onPressed: _backToLogin,

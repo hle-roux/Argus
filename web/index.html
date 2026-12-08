@@ -60,6 +60,13 @@
       src: url('assets/assets/fonts/ChakraPetch-SemiBold.ttf') format('truetype');
     }
 
+    @font-face {
+      font-family: 'Share Tech Mono';
+      font-weight: 400;
+      font-display: swap;
+      src: url('assets/assets/fonts/ShareTechMono-Regular.ttf') format('truetype');
+    }
+
     html, body {
       margin: 0;
       height: 100%;
@@ -68,6 +75,7 @@
 
     #argus-loader {
       --phosphor: #E8F4E2;
+      --phosphor-dim: #A3B09E;
       --phosphor-faint: #5C6559;
       --glow: rgba(200, 255, 180, 0.45);
       --ease: cubic-bezier(0.65, 0, 0.35, 1); /* easeInOutCubic */
@@ -201,10 +209,84 @@
       100% { color: var(--phosphor-faint); text-shadow: none; }
     }
 
+    /* Traits à encoche (comme NotchLine) : ligne pleine largeur, encoche
+       centrée de 58px avec des pans à 45° de 26px, trait 2px faint. */
+    .argus-notch {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 27px;
+      display: flex;
+      pointer-events: none;
+    }
+
+    .argus-notch.down { top: 116px; align-items: flex-start; }
+    .argus-notch.up   { bottom: 106px; align-items: flex-end; }
+
+    .argus-notch > span {
+      flex: 1;
+      height: 2px;
+      background: var(--phosphor-faint);
+    }
+
+    .argus-notch > svg {
+      flex: none;
+      overflow: visible;
+    }
+
+    /* Identifiants système, juste au-dessus du trait du bas. */
+    .argus-ids {
+      position: absolute;
+      right: 16px;
+      bottom: 115px;
+      margin: 0;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      line-height: 16px;
+      letter-spacing: 0.72px;
+      color: var(--phosphor-dim);
+      white-space: pre;
+    }
+
+    /* Cadre de visée autour du réticule central (comme TargetFrame) :
+       quatre coins en équerre qui se resserrent de temps en temps. */
+    .argus-target {
+      position: relative;
+      width: 48px;
+      height: 48px;
+    }
+
+    .argus-frame {
+      position: absolute;
+      inset: -14px;
+      filter: drop-shadow(0 0 3px var(--glow));
+      animation: argus-lock 6s var(--ease) infinite;
+    }
+
+    .argus-frame > i {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border: 0 solid var(--phosphor);
+    }
+
+    .argus-frame > i:nth-child(1) { left: 0;  top: 0;    border-width: 1px 0 0 1px; }
+    .argus-frame > i:nth-child(2) { right: 0; top: 0;    border-width: 1px 1px 0 0; }
+    .argus-frame > i:nth-child(3) { right: 0; bottom: 0; border-width: 0 1px 1px 0; }
+    .argus-frame > i:nth-child(4) { left: 0;  bottom: 0; border-width: 0 0 1px 1px; }
+
+    /* Verrouillage : se resserre de 7px, tient un instant, se relâche. */
+    @keyframes argus-lock {
+      0%           { inset: -14px; }
+      7%, 11%      { inset: -7px; }
+      18%, 100%    { inset: -14px; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       #argus-loader::after,
       .argus-reticle,
-      .argus-step {
+      .argus-step,
+      .argus-frame {
         animation: none;
       }
     }
@@ -213,7 +295,27 @@
 <body>
   <div id="argus-loader" role="progressbar" aria-label="Chargement d'Argus">
     <div id="argus-reticle-tl" class="argus-reticle small" aria-hidden="true"></div>
-    <div id="argus-reticle-c" class="argus-reticle" aria-hidden="true"></div>
+    <div class="argus-notch down" aria-hidden="true">
+      <span></span>
+      <svg width="110" height="27" viewBox="0 0 110 27">
+        <path d="M0 1 L26 26 L84 26 L110 1" fill="none" stroke="#5C6559" stroke-width="2"/>
+      </svg>
+      <span></span>
+    </div>
+    <div class="argus-notch up" aria-hidden="true">
+      <span></span>
+      <svg width="110" height="27" viewBox="0 0 110 27">
+        <path d="M0 26 L26 1 L84 1 L110 26" fill="none" stroke="#5C6559" stroke-width="2"/>
+      </svg>
+      <span></span>
+    </div>
+    <p class="argus-ids" aria-hidden="true">SYS://NEXUS_09
+0x7F / A3.C8.01</p>
+
+    <div class="argus-target" aria-hidden="true">
+      <div class="argus-frame"><i></i><i></i><i></i><i></i></div>
+      <div id="argus-reticle-c" class="argus-reticle"></div>
+    </div>
     <div class="argus-steps" aria-hidden="true">
       <span class="argus-step">Store</span>
       <span>→</span>

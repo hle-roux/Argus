@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
 import '../../shared/fade_route.dart';
+import '../../shared/hud_decor.dart';
 import '../../shared/segmented_progress.dart';
 import '../../shared/watermark_marquee.dart';
 import '../auth/login_screen.dart';
@@ -116,6 +117,7 @@ class _LoadingScreenState extends State<LoadingScreen>
               right: 0,
               child: WatermarkMarquee(direction: MarqueeDirection.right),
             ),
+            const HudDecor(),
             Center(
               child: AnimatedBuilder(
                 animation: _progress,

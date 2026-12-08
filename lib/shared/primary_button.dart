@@ -15,6 +15,7 @@ class PrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.style = PrimaryButtonStyle.signal,
     this.glitch = false,
+    this.glitchInterval,
   });
 
   final String label;
@@ -23,6 +24,10 @@ class PrimaryButton extends StatelessWidget {
 
   /// Effet [Glitch] au survol et à l'appui.
   final bool glitch;
+
+  /// Si renseigné (avec [glitch]), rafales spontanées espacées d'une pause
+  /// aléatoire entre ces deux durées.
+  final (Duration, Duration)? glitchInterval;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +57,7 @@ class PrimaryButton extends StatelessWidget {
       width: double.infinity,
       child: Glitch(
         enabled: glitch,
+        idleInterval: glitchInterval,
         child: FilledButton(
           onPressed: onPressed,
           style: buttonStyle,
