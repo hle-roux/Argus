@@ -1,6 +1,6 @@
 // TODO ÉTAPE 1 : après `flutter pub add http flutter_dotenv`, décommente :
-// import 'dart:convert';
-// import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 import '../models/user42.dart';
 import 'access_token.dart';
